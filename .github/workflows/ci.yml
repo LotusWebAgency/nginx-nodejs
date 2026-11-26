@@ -106,7 +106,7 @@ jobs:
       # The shared workflow builds and tests amd64 only (load: true), then publishes both
       # platforms; arm64 is built under QEMU and verified by hand before a release.
       platforms: linux/amd64,linux/arm64
-      timeout-minutes: 90
+      timeout-minutes: 150 # QEMU arm64 Fluent Bit compile on the publish leg
       # Every Wolfi package floats, so also fail on anything in CISA's KEV catalog (fixable or
       # not) and on AGPL licenses, beyond the shared fixable CRITICAL/HIGH gate.
       kev-gate: true
