@@ -160,6 +160,14 @@ elf_ibt() {
     notes="$(readelf -nW "$1")" || return 1
     grep -E 'x86 feature' <<<"$notes" | grep -q 'IBT'
 }
+# elf_pac <file>: the AArch64 feature property marks the file PAC-compatible (arm64 only;
+# -mbranch-protection=pac-ret). BTI is deliberately absent from Fluent Bit: its libco assembly
+# has no landing pads, so a BTI note must fail the check rather than ship a binary that crashes.
+elf_pac() {
+    local notes
+    notes="$(readelf -nW "$1")" || return 1
+    grep -iE 'AArch64 feature' <<<"$notes" | grep -q 'PAC' && ! grep -iE 'AArch64 feature' <<<"$notes" | grep -q 'BTI'
+}
 check "fluent-bit: PIE, full RELRO, non-exec stack, stack protector" elf_hardened "$elf_dir/fluent-bit" exe
 check "fluent-bit: fortified libc calls (__*_chk imports)" elf_fortified "$elf_dir/fluent-bit"
 for module in "${nginx_modules[@]}"; do
@@ -175,6 +183,8 @@ for module in "${nginx_modules[@]}"; do
 done
 if grep -q 'X86-64' <<<"$machine"; then
     check "fluent-bit: IBT landing-pad note" elf_ibt "$elf_dir/fluent-bit"
+elif grep -q 'AArch64' <<<"$machine"; then
+    check "fluent-bit: PAC property note, no BTI" elf_pac "$elf_dir/fluent-bit"
 fi
 
 # ------------------------------------------------------------------ demo app

@@ -43,6 +43,8 @@ ARG FLUENT_BIT_VERSION
 ARG FLUENT_BIT_SHA256
 # Hardening flags go in through CMAKE_C_FLAGS and -DFLB_SECURITY=Off: FLB_SECURITY=On appends
 # -fstack-protector and -D_FORTIFY_SOURCE=1 after ours, which would downgrade them.
+# arm64 gets pointer authentication only: the bundled libco coroutine switch is hand-written
+# assembly without BTI landing pads, so a BTI-marked binary dies with SIGILL on the first flush.
 # Only the collector's required plugins and backlog recovery are built.
 # The HTTP client needs an explicit HA header when AWS's indirect include is disabled.
 RUN curl -fsSL "https://codeload.github.com/fluent/fluent-bit/tar.gz/refs/tags/v${FLUENT_BIT_VERSION}" -o source.tar.gz \
@@ -50,7 +52,10 @@ RUN curl -fsSL "https://codeload.github.com/fluent/fluent-bit/tar.gz/refs/tags/v
     && tar -xzf source.tar.gz --strip-components=1 \
     && sed -i '/^#include <fluent-bit\/flb_http_client.h>$/a #include <fluent-bit/flb_upstream_ha.h>' src/flb_http_client.c \
     && hardening='-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fPIE' \
-    && if [ "$(uname -m)" = x86_64 ]; then hardening="$hardening -fcf-protection=full"; fi \
+    && case "$(uname -m)" in \
+        x86_64) hardening="$hardening -fcf-protection=full" ;; \
+        aarch64) hardening="$hardening -mbranch-protection=pac-ret" ;; \
+    esac \
     && cmake -S . -B build \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="$hardening" -DCMAKE_C_FLAGS_RELWITHDEBINFO='-Os -DNDEBUG' \
         -DCMAKE_EXE_LINKER_FLAGS='-pie -Wl,-z,relro,-z,now,-z,noexecstack' \
@@ -120,7 +125,10 @@ RUN curl -fsSL "https://codeload.github.com/google/ngx_brotli/tar.gz/${NGX_BROTL
     && cc_opt="$(printf '%s\n' "$nginx_args" | sed -n "s/.*--with-cc-opt='\([^']*\)'.*/\1/p")" \
     && ld_opt="$(printf '%s\n' "$nginx_args" | sed -n "s/.*--with-ld-opt='\([^']*\)'.*/\1/p")" \
     && cc_opt="$cc_opt -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fPIC" \
-    && if [ "$(uname -m)" = x86_64 ]; then cc_opt="$cc_opt -fcf-protection=full"; fi \
+    && case "$(uname -m)" in \
+        x86_64) cc_opt="$cc_opt -fcf-protection=full" ;; \
+        aarch64) cc_opt="$cc_opt -mbranch-protection=standard" ;; \
+    esac \
     && ld_opt="$ld_opt -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack" \
     && ./auto/configure --with-compat --with-threads --with-file-aio \
         --with-cc-opt="$cc_opt" --with-ld-opt="$ld_opt" --add-dynamic-module=/build/ngx_brotli \

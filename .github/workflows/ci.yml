@@ -103,9 +103,9 @@ jobs:
       build-args: NODE_MAJOR=${{ matrix.node }}
       cache-scope: ${{ matrix.target }}-${{ matrix.node }}
       push: ${{ github.event_name != 'pull_request' }}
-      # Fluent Bit and the Brotli modules compile from source; arm64 waits until
-      # it is verified natively rather than under QEMU.
-      platforms: linux/amd64
+      # The shared workflow builds and tests amd64 only (load: true), then publishes both
+      # platforms; arm64 is built under QEMU and verified by hand before a release.
+      platforms: linux/amd64,linux/arm64
       timeout-minutes: 90
       # Every Wolfi package floats, so also fail on anything in CISA's KEV catalog (fixable or
       # not) and on AGPL licenses, beyond the shared fixable CRITICAL/HIGH gate.
