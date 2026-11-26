@@ -65,8 +65,8 @@ production images should name a major (`24`) or, better, a `<major.minor>` tag o
 FROM lotuswebagency/nginx-nodejs:26.12@sha256:...
 ```
 
-Platform: `linux/amd64`. `linux/arm64` is planned; it is not published until it has been
-verified natively. Every published digest carries an SBOM, max-mode SLSA provenance and a
+Platforms: `linux/amd64` and `linux/arm64`. The CI gate runs against the amd64 build only; arm64
+is checked with the same tests under QEMU emulation, not on native arm64 hardware. Every published digest carries an SBOM, max-mode SLSA provenance and a
 keyless Cosign signature. Tag policy:
 [SUPPORT.md](https://github.com/LotusWebAgency/nginx-nodejs/blob/main/SUPPORT.md).
 
@@ -463,7 +463,7 @@ of Fluent Bit and the Nginx modules, single headers on `416`, symlinks, `NODE_OP
 in the [README](https://github.com/LotusWebAgency/nginx-nodejs#tests).
 
 Not covered by automated tests: Loki over TLS or with basic authentication against a real
-server, and `linux/arm64`.
+server, and `linux/arm64` on native hardware or in CI.
 
 ## Related images
 
