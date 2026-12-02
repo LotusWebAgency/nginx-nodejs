@@ -65,7 +65,8 @@ Put a TLS-terminating proxy in front and do not expose port 8080 directly.
 | `builder`, `26-builder`, `24-builder` | Build stage: Node.js and npm, no Nginx |
 
 Use the same major in both stages. Version tags are read from the built image. Platforms:
-`linux/amd64` and `linux/arm64` (arm64 is tested under QEMU emulation, not on native hardware).
+`linux/amd64` and `linux/arm64` (the CI gate tests amd64 only; arm64 is checked under QEMU emulation before
+a release, not on native hardware).
 Node.js 22 tags are frozen and get no updates. Pin a major or `@sha256:...` in
 production: `latest` moves to a new major when one is added.
 
