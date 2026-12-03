@@ -70,8 +70,9 @@ production images should name a major (`24`) or, better, a `<major.minor>` tag o
 FROM lotuswebagency/nginx-nodejs:26.12@sha256:...
 ```
 
-Platform: `linux/amd64`. `linux/arm64` is planned; it is not published until it has been
-verified natively. Every published digest carries an SBOM, max-mode SLSA provenance and a
+Platforms: `linux/amd64` and `linux/arm64`, one multi-arch tag. The CI gate (`tests.sh` and the
+scanners) runs against the amd64 build only; arm64 is built from the same Dockerfile and
+checked with the same `tests.sh` under QEMU emulation, not on native arm64 hardware. Every published digest carries an SBOM, max-mode SLSA provenance and a
 keyless Cosign signature. See [Security and provenance](#security-and-provenance).
 
 ## What is inside
@@ -90,8 +91,10 @@ keyless Cosign signature. See [Security and provenance](#security-and-provenance
   checked by `FLUENT_BIT_SHA256` in the Dockerfile), with only the plugins the collector needs
   (tail, grep, modify, record_modifier, Loki and null outputs, JSON and YAML, TLS, SQLite,
   disk backlog) and one header patch. It is built with stack protector, `_FORTIFY_SOURCE=3`,
-  stack-clash protection, PIE, full RELRO and (on amd64) `-fcf-protection`. The Nginx
-  modules get the same flags.
+  stack-clash protection, PIE, full RELRO and, per architecture, `-fcf-protection` (amd64) or
+  `-mbranch-protection=pac-ret` (arm64 pointer authentication; no BTI, because Fluent Bit's bundled
+  coroutine assembly has no landing pads). The Nginx
+  modules get the same flags (arm64: `-mbranch-protection=standard`, BTI and pointer authentication).
 - Busybox with its network applet links removed (`ping`, `netstat`, `traceroute`, ...);
   Wolfi's busybox has no `wget` or `nc`. The busybox binary still contains the applets and
   Node itself can open sockets, so this is defense in depth, not a boundary.
@@ -514,7 +517,8 @@ which are compiled from source. Their versions are recorded in the image labels
 four builds, each tested with `NODE_MAJOR` set so the image must run that major.
 
 1. A `verify-base` job checks the Cosign signature of the pinned Wolfi digest. Then pull
-   requests build `linux/amd64`, run `tests.sh` against the built image, then the Trivy
+   requests build `linux/amd64`, run `tests.sh` against the built image (the arm64 build only runs
+   on publish), then the Trivy
    vulnerability, KEV and license gates. Nothing is published.
 2. Merging to `main` publishes the major tags (`24`, `26`, `24-builder`, `26-builder`), `latest`
    and `builder` (Node.js 26) and the version tags, with the SBOM,
@@ -561,7 +565,7 @@ Runtime checks:
 - `wget`, `nc` and the other busybox network applets are absent.
 - Fluent Bit and the three Nginx modules: PIE (executables), no text relocations (modules),
   full RELRO, non-executable stack, stack protector, fortification where `__*_chk` is
-  imported and, on amd64, the IBT note. These read the binaries with the host's `readelf`.
+  imported and, for Fluent Bit, the IBT note (amd64) or the PAC note without BTI (arm64). These read the binaries with the host's `readelf`.
 - A Node child that exits stops the container with exit code 1.
 - An invalid `NODE_PORT` or a command that does not start with `node` exits with 78.
 
@@ -569,7 +573,7 @@ Builder checks: Node and npm present, UID 1000, no Nginx. With `NODE_MAJOR` set,
 targets also assert that the image runs that Node.js major.
 
 Not covered by the automated tests: Loki over TLS or with basic authentication against a
-real server, and `linux/arm64`. Startup does validate the generated collector
+real server, and `linux/arm64` on native hardware or in CI. Startup does validate the generated collector
 configuration with `fluent-bit --dry-run`.
 
 ## Build locally
@@ -599,14 +603,15 @@ packages.
 
 ## Related images
 
-| Image | Role |
+| Image | What it does |
 |---|---|
-| [`dementev/angie`](https://hub.docker.com/r/dementev/angie) | Reverse proxy and TLS terminator |
-| [`dementev/nginx`](https://hub.docker.com/r/dementev/nginx) | Static sites and SPAs behind that proxy |
-| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) | PHP 7.0 to 8.5 compiled from source with PGO, hardened |
-| **[`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs)** (this image) | Rootless Node.js runtime behind Nginx with sanitized logs and optional Loki delivery |
-| [`dementev/mysql-percona`](https://hub.docker.com/r/dementev/mysql-percona) | Percona Server for MySQL 8.4 LTS |
-| [`dementev/adminer`](https://hub.docker.com/r/dementev/adminer) | Adminer 6 with every supported driver |
+| [`dementev/angie`](https://hub.docker.com/r/dementev/angie) — [source](https://github.com/vdementev/angie-docker) | Public-facing reverse proxy and TLS terminator — Angie, the nginx fork, with brotli, zstd and cache-purge |
+| [`dementev/nginx`](https://hub.docker.com/r/dementev/nginx) — [source](https://github.com/vdementev/nginx-docker) | Static sites and SPAs behind that proxy — brotli/zstd siblings, Prometheus stub_status |
+| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/php) | PHP 7.0 → 8.5 compiled from source on Wolfi, hardened and signed — successor to the deprecated `dementev/php-fpm-with-ext` |
+| **[`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs)** — this image | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
+| [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) — [source](https://github.com/LotusWebAgency/mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled from source with PGO and hardened — the from-source successor to `dementev/mysql-percona` |
+| [`dementev/mysql-percona`](https://hub.docker.com/r/dementev/mysql-percona) — [source](https://github.com/vdementev/mysql-percona-docker) | Percona Server for MySQL 8.4 LTS, XtraBackup built in, no root inside |
+| [`dementev/adminer`](https://hub.docker.com/r/dementev/adminer) — [source](https://github.com/vdementev/adminer-docker) | Adminer 6 with every driver it supports, for reaching any of the above |
 
 ## Maintainer and license
 

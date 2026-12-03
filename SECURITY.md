@@ -52,7 +52,7 @@ a fixed one.
   Kubernetes settings.
 - Fluent Bit and the Nginx modules (Brotli, headers-more) are compiled with stack protector,
   `_FORTIFY_SOURCE=3`, stack-clash protection and full RELRO (Fluent Bit also as PIE, and
-  `-fcf-protection` on amd64). The tests check the produced binaries; they cannot tell
+  `-fcf-protection` on amd64, pointer authentication on arm64). The tests check the produced binaries; they cannot tell
   fortify levels apart, and observe fortification only where a binary imports `__*_chk` calls.
 - Busybox network applet links (`ping`, `netstat`, `traceroute` and similar) are removed; Wolfi's
   busybox has no `wget` or `nc`. The binary still contains the applets and Node can open
@@ -91,7 +91,7 @@ a fixed one.
   `com.lotuswebagency.headers-more.commit`.
   Check those against upstream advisories yourself.
 - **Not covered by automated tests:** Loki over TLS and with basic authentication against a
-  real server, and `linux/arm64`. Delivery with bearer authentication is tested against a
+  real server, and `linux/arm64` on native hardware or in CI. Delivery with bearer authentication is tested against a
   mock server. These paths are implemented and validated at startup, but treat them as
   unproven until you have tried them against your own Loki.
 - **Loki delivery is not lossless.** The queue is bounded and the oldest chunks are evicted

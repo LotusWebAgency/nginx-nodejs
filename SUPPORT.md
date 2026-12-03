@@ -1,7 +1,7 @@
 # Support and lifecycle
 
 Image: [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs).
-Platform: `linux/amd64`. Usage and configuration are in [README.md](README.md).
+Platforms: `linux/amd64`, `linux/arm64`. Usage and configuration are in [README.md](README.md).
 
 ## Tags
 
@@ -84,9 +84,10 @@ Three components are compiled in the Dockerfile rather than installed from a pac
 
 ## Platforms
 
-Only `linux/amd64` is built, tested and published. `linux/arm64` is planned. It will be
-published after it has been verified natively, because compiling Fluent Bit under QEMU is
-too slow for the gate. No date is committed.
+`linux/amd64` and `linux/arm64` are built from the same Dockerfile and published under the same
+tags. The CI gate (`tests.sh`, Trivy) runs against the amd64 build only. `linux/arm64` is
+checked with the same `tests.sh` under QEMU emulation before a release, not on native arm64
+hardware, and the CI does not test or scan it.
 
 ## Patch cadence
 
@@ -106,7 +107,7 @@ Not covered by automated tests, and so not claimed as verified:
 
 - Loki over TLS and with basic authentication against a real server. Delivery with bearer
   authentication and labels is tested against a mock server.
-- `linux/arm64`.
+- `linux/arm64` on native hardware, and any arm64 scan in CI.
 
 ## Breaking changes
 
