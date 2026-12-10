@@ -62,7 +62,7 @@ Put a TLS-terminating proxy in front and do not expose port 8080 directly.
 |---|---|
 | `latest`, `26`, `26.14`, `26.14.0` | Runtime on Node.js 26 (Active LTS) |
 | `24`, `24.22`, `24.22.3` | Runtime on Node.js 24 (Maintenance LTS) |
-| `builder`, `26-builder`, `24-builder` | Build stage: Node.js and npm, no Nginx |
+| `builder`, `26-builder`, `24-builder` | Build stage: Node.js, npm, zip, zstd and brotli; no Nginx |
 
 Use the same major in both stages. Version tags are read from the built image. Platforms:
 `linux/amd64` and `linux/arm64` (the CI gate tests amd64 only; arm64 is checked under QEMU emulation before
