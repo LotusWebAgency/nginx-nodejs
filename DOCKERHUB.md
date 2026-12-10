@@ -60,7 +60,7 @@ Put a TLS-terminating proxy in front and do not expose port 8080 directly.
 
 | Tag | Contents |
 |---|---|
-| `latest`, `26`, `26.14`, `26.14.0` | Runtime on Node.js 26 (Active LTS) |
+| `latest`, `26`, `26.15`, `26.15.0` | Runtime on Node.js 26 (Active LTS) |
 | `24`, `24.22`, `24.22.3` | Runtime on Node.js 24 (Maintenance LTS) |
 | `builder`, `26-builder`, `24-builder` | Build stage: Node.js, npm, zip, zstd and brotli; no Nginx |
 
