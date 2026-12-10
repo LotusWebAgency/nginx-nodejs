@@ -42,9 +42,9 @@ node_major_is() {
 }
 
 if [ "$TARGET" = builder ]; then
-    check "builder: node and npm run as UID 1000 without nginx" \
+    check "builder: node, npm, zip, zstd and brotli run as UID 1000 without nginx" \
         docker run --rm --init --network none --label "$LABEL" --entrypoint /usr/bin/timeout "$IMAGE" 20 \
-        sh -c 'node --version && npm --version && test "$(id -u)" = 1000 && ! command -v nginx'
+        sh -c 'node --version && npm --version && zip -v && zstd --version && brotli --version && test "$(id -u)" = 1000 && ! command -v nginx'
     [ -z "$NODE_MAJOR" ] || check "builder: node is major $NODE_MAJOR" node_major_is
     finish
     exit

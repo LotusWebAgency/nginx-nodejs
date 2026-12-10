@@ -33,7 +33,7 @@ Pick a Node.js major with the tag. `latest` and `builder` are the newest major (
 | `latest`, `26` | The runtime image on Node.js 26. Moves on every merge to `main` and on the weekly rebuild. |
 | `24` | The runtime image on Node.js 24. |
 | `26.12.1`, `26.12` | The runtime image with that exact Node.js version, or the newest patch of that minor (examples; the tags follow the Node in the image). The same forms exist for 24. |
-| `builder`, `26-builder` | The build-stage image on Node.js 26: Node.js and npm, no Nginx. |
+| `builder`, `26-builder` | The build-stage image on Node.js 26: Node.js, npm, zip, zstd and brotli, no Nginx. |
 | `24-builder` | The builder on Node.js 24. |
 | `26.12.1-builder`, `26.12-builder` | The version tags for the builder (examples). |
 
@@ -101,7 +101,8 @@ keyless Cosign signature. See [Security and provenance](#security-and-provenance
 - CA certificates, so Loki over TLS verifies against the system store.
 
 The runtime has no npm and no application dependencies. Compilers stay in intermediate
-build stages. The `builder` image adds npm to the same base and runs as the same user.
+build stages. The `builder` image adds npm and the `zip`, `zstd` and `brotli` CLIs (for release archives and
+precompressed assets) to the same base and runs as the same user.
 
 ## Image contract
 
@@ -569,7 +570,7 @@ Runtime checks:
 - A Node child that exits stops the container with exit code 1.
 - An invalid `NODE_PORT` or a command that does not start with `node` exits with 78.
 
-Builder checks: Node and npm present, UID 1000, no Nginx. With `NODE_MAJOR` set, both
+Builder checks: Node, npm, zip, zstd and brotli present, UID 1000, no Nginx. With `NODE_MAJOR` set, both
 targets also assert that the image runs that Node.js major.
 
 Not covered by the automated tests: Loki over TLS or with basic authentication against a

@@ -139,7 +139,7 @@ FROM node-base AS builder
 ARG WOLFI_IMAGE
 LABEL org.opencontainers.image.base.name="${WOLFI_IMAGE%%@*}" \
       org.opencontainers.image.base.digest="${WOLFI_IMAGE##*@}"
-RUN apk add --no-cache npm
+RUN apk add --no-cache npm zip zstd brotli
 WORKDIR /app
 USER node
 
